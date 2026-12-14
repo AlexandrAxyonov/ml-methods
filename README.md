@@ -7,7 +7,7 @@
 | Дизайн ML-проекта и жизненный цикл машинного обучения | [Лекция № 1](./lectures/%D0%9B%D0%B5%D0%BA%D1%86%D0%B8%D1%8F_1_%D0%96%D0%B8%D0%B7%D0%BD%D0%B5%D0%BD%D0%BD%D1%8B%D0%B9_%D1%86%D0%B8%D0%BA%D0%BB_%D0%9C%D0%9B.pdf) | [Ноутбук семинара](./practices/ML_Lifecycle/1.ipynb) | [ДЗ № 1](./homeworks/hw_1_base.md) |
 | Способы обучения | [Лекция № 2](./lectures/%D0%9B%D0%B5%D0%BA%D1%86%D0%B8%D1%8F_2_%D0%A1%D0%BF%D0%BE%D1%81%D0%BE%D0%B1%D1%8B_%D0%BE%D0%B1%D1%83%D1%87%D0%B5%D0%BD%D0%B8%D1%8F.pdf) | — | — |
 | Регрессия | [Лекция № 3](./lectures/Лекция_03_Регрессия.pdf) | [Ноутбук семинара](./practices/Regression/practice_02_ames_housing.ipynb) · [Данные](./practices/Regression/ames_housing.csv) | [ДЗ № 2](./homeworks/hw_2_regression.md) |
-| Классификация | [Лекция № 4](./lectures/Лекция_04_Классификация.pdf) | — | — |
+| Классификация | [Лекция № 4](./lectures/Лекция_04_Классификация.pdf) | [Ноутбук семинара](./practices/Classification/classification.ipynb) | — |
 | Функции потерь | [Лекция № 5](./lectures/Лекция_05_Функции_потерь.pdf) · [Интерактивные демонстрации](https://AlexandrAxyonov.github.io/ml-methods/visualizations/lecture_05/) | — | — |
 
 Материалы публикуются по мере прохождения тем. Лекции размещаются в `lectures/`, ноутбуки семинаров — в `practices/`, домашние задания — в `homeworks/`.
