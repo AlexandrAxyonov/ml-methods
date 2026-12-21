@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Порядок результатов и NDCG · Метрики качества моделей</title>
+<style>*{box-sizing:border-box}
+:root{color-scheme:light;--ink:#151515;--teal:#326474;--warm:#986026;--rule:#CFDAD9;--gray:#435b6d;--paper:#f6f5f2}
+body{margin:0;background:var(--paper);font:17px/1.45 Arial,"Liberation Sans",sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
+main{width:min(96%,1440px);margin:auto;padding:16px 0 42px}
+a{color:var(--teal);text-decoration-thickness:1px;text-underline-offset:.2em}
+nav,header,.row,.toolbar,.shelf,.range,.headline{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+nav{justify-content:space-between;border-bottom:1px solid var(--rule);padding:0 0 11px;font-size:16px;font-weight:bold}
+nav a,.toolbar a{text-decoration:none}
+nav a:hover,.toolbar a:hover{text-decoration:underline}
+section a{font-weight:bold}
+h1,h2,p{margin:0}
+h1{font-size:clamp(25px,2.4vw,36px);line-height:1.13;letter-spacing:-.02em}
+h2{font-size:21px;line-height:1.2}
+header{margin:15px 0}
+header p{max-width:92ch;color:var(--gray);font-size:17px}
+.headline{width:100%;justify-content:space-between}
+button,select{font:inherit;color:var(--ink);background:white;border:1px solid #ADBFBD;border-radius:4px;cursor:pointer;min-height:39px;padding:6px 12px;line-height:1.18}
+button:hover,select:hover,button[aria-pressed=true]{border-color:var(--teal);color:var(--teal);background:#e7f0f2}
+button.primary{color:white;background:var(--teal);border-color:var(--teal);font-weight:bold}
+button.primary:hover{background:#264e5a}
+button:disabled{opacity:.42;cursor:default}
+button:focus-visible,input:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid var(--warm);outline-offset:3px}
+#panel,#figure{background:white}
+#panel{border-bottom:1px solid var(--rule);padding:14px 20px}
+#controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(370px,100%),1fr));gap:14px 24px;flex:1}
+.range{flex-wrap:nowrap;gap:8px}
+.range button{padding:0;min-height:34px;width:36px;font-size:23px}
+label{font-weight:bold;display:flex;gap:8px;align-items:baseline;justify-content:space-between;margin-bottom:5px}
+output{color:var(--teal);font-weight:bold;white-space:nowrap}
+input[type=range]{accent-color:var(--teal);flex:1;min-width:55px;cursor:pointer;margin:0;height:32px}
+#figure{position:relative;padding:5px 8px;overflow:hidden}
+#figure svg{width:100%;height:auto;max-height:58vh;display:block;margin:auto}
+#figure .phone{display:none}
+#caption{font-size:18px;color:var(--ink);background:white;padding:11px 20px 15px;border-top:1px solid var(--rule);min-height:3.85em}
+#extra:empty{display:none}
+#extra{flex:1;min-width:min(100%,360px)}
+#choices{display:flex;justify-content:flex-start;gap:5px}
+#choices button{flex:1}
+.toolbar{margin-top:13px;font-size:16px;gap:8px}
+.toolbar strong{margin-right:5px}
+.toolbar a{margin-left:auto}
+.index h1{font-size:clamp(35px,5vw,62px);padding:36px 0 8px;line-height:1.08;max-width:900px}
+.index p{max-width:74ch;color:var(--gray);font-size:19px;margin:12px 0 26px}
+.index ol{list-style:none;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 42px}
+.index li{border-top:1px solid var(--rule)}
+.index li a{display:flex;gap:16px;align-items:flex-start;color:var(--ink);padding:22px 4px;text-decoration:none}
+.index li a:hover{color:var(--teal)}
+.index b{color:var(--teal);font-size:20px;line-height:1.22}
+.index small{display:block;color:var(--gray);padding-top:7px;font-size:16px}
+.index footer{padding:16px 0;border-top:1px solid var(--rule);color:var(--gray)}
+@media(max-width:850px){
+ main{width:95%;padding-top:10px}
+ #panel{padding:12px}
+ .index ol{display:block}
+ .row{display:block}
+ #extra{margin-top:12px}
+ #figure{padding:6px}
+ .toolbar a{margin-left:0}
+ #caption{padding:10px 12px}
+}
+@media(max-width:730px){
+ nav{font-size:14px;gap:7px}
+ nav .course{display:none}
+ header p,.toolbar,#caption,body{font-size:16px}
+ .shelf{gap:7px}
+ h1{font-size:25px}
+ .headline{gap:9px}
+ label{font-size:15px}
+ #figure .desktop{display:none}
+ #figure .phone{display:block;max-height:none}
+ #figure .phone+.phone{border-top:1px solid var(--rule);margin-top:7px;padding-top:7px}
+ #controls{grid-template-columns:1fr}
+ #choices button{padding:4px}
+}
+@media(min-width:851px) and (max-height:850px){
+ main{padding-top:8px}
+ nav{padding-bottom:6px}
+ header{margin:9px 0;gap:4px}
+ header p{font-size:15px;max-width:110ch}
+ h1{font-size:27px}
+ #panel{padding:7px 16px}
+ #figure svg{max-height:53vh}
+ #caption{font-size:16px;padding:8px 16px}
+ .toolbar{font-size:15px;margin-top:8px}
+}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+.strip{display:none}
+@media(min-width:1120px){[data-demo="masks"] #controls{grid-template-columns:repeat(4,1fr)}}
+@media(min-width:731px) and (max-width:1119px){[data-demo="masks"] #controls{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:730px){
+ .strip{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;font-size:13px;color:var(--gray);text-align:left;margin-bottom:12px}
+ .strip span,.strip strong{grid-column:1/-1}
+ .strip div{background:var(--paper);text-align:center;line-height:1.2;padding:3px 0}
+ .strip .chosen{background:#e7f0f2;color:var(--teal);font-weight:bold;box-shadow:inset 0 -3px var(--teal)}
+}
+
+</style></head>
+<body data-demo="ranking"><main class="ranking">
+<nav><a href="index.html">← Все демонстрации</a><span class="course">Методы машинного обучения · Лекция 06</span><span>05 / 06 &nbsp; <a href="masks.html">Далее →</a></span></nav>
+<header><div class="headline"><h1>Порядок результатов и NDCG</h1>
+<div class="shelf"><button type="button" class="primary" id="play" aria-pressed="false">Автопоказ</button><button type="button" id="reset">Сброс</button></div></div>
+<p>Модели A и B ранжируют одни и те же 3 документа: их оценки релевантности — 3, 2 и 0. Для Precision и Recall документ с g ≥ 1 считается релевантным. В NDCG вклад документа на позиции i равен (2ᵍ − 1) / log₂(i + 1).</p></header>
+<section aria-label="Управление" id="panel"><div class="row"><div id="controls"></div><div id="extra"></div></div></section>
+<div id="figure"></div><p id="caption" role="status" aria-live="polite"></p>
+<section class="toolbar" id="presets" aria-label="Готовые примеры"><strong>Примеры:</strong></section>
+<noscript>Для интерактивного режима включите JavaScript или откройте <a href="ranking.gif">GIF-анимацию</a>.</noscript></main>
+<script>"use strict";
+// Единый код расчётов для шести демонстраций и кадров GIF.
+// Изменение порога охватывает все объекты с одинаковой оценкой одновременно.
+const sum = a => a.reduce((x,y)=>x+y,0);
+const avg = a => sum(a)/a.length;
+const div = (a,b) => b===0 ? null : a/b;
+const f = (a,k=2) => a==null ? "—" : a.toFixed(k).replace(".",",");
+const pc = a=> a==null ? "—" : f(100*a,1).replace(/,0$/,"")+" %";
+const seq = n => Array.from({length:n},(_,i)=>i);
+const scores=[95,90,85,80,75,70,65,60,55,50,45,40], trueLabels=[1,0,1,1,0,0,0,1,0,0,0,0];
+const documentGrades=Object.freeze([3,2,0]), A=[3,0,2], B=[2,0,3];
+const idealOrder=Object.freeze([...documentGrades].sort((a,b)=>b-a));
+const names=["Нейтр.","Радость","Страх"];
+function regression({err}){
+  const a=Array(6).fill(4), b=[1,1,1,1,1,err], calc = v=>[avg(v),Math.sqrt(avg(v.map(x=>x*x)))];
+  return {a,b,u:calc(a),v:calc(b)};
+}
+function multi({rep,rare}){
+  // rep дублирует первую строку; rare задаёт число найденных примеров страха.
+  const M=[[77*rep,2*rep,rep],[2,13,0],[5-rare,0,rare]];
+  const n=M.map(sum), N=sum(n), diag=M.map((r,i)=>r[i]);
+  const F=diag.map((tp,i)=>2*tp/(n[i]+sum(M.map(r=>r[i]))));
+  return {M,n,N,F,macro:avg(F), micro:sum(diag)/N, weighted:sum(F.map((v,i)=>v*n[i]))/N};
+}
+function classify(t,s=scores,y=trueLabels){
+  let tp=0,fp=0,tn=0,fn=0;
+  s.forEach((v,i)=>{if(v>=t){if(y[i])tp++;else fp++}else{if(y[i])fn++;else tn++}});
+  return {t,tp,fp,tn,fn,p:div(tp,tp+fp),r:div(tp,tp+fn),fpr:div(fp,tn+fp),f1:div(2*tp,2*tp+fp+fn)};
+}
+function sweep(s=scores,y=trueLabels){
+  const ts=[Math.max(...s)+1,...new Set([...s].sort((a,b)=>b-a))];
+  const points=ts.map(t=>classify(t,s,y));let ap=0,auc=0,prAuc=0;
+  for(let i=1;i<points.length;i++){
+    const a=points[i-1], b=points[i];
+    auc+=(b.fpr-a.fpr)*(a.r+b.r)/2;ap+=(b.r-a.r)*b.p;
+    prAuc+=(b.r-a.r)*((a.p??1)+b.p)/2;
+  }
+  return {points,auc,ap,prAuc};
+}
+function rank(vals,k){
+  const top=vals.slice(0,k), good=top.filter(x=>x>0).length;
+  const dcg=v=>sum(v.slice(0,k).map((g,i)=>(2**g-1)/Math.log2(i+2)));
+  return {p:good/k,r:div(good,documentGrades.filter(x=>x>0).length),ndcg:div(dcg(vals),dcg(idealOrder))};
+}
+function geo({dx,dy,w,h}){
+  const inter=(offset,len,base)=>Math.max(0,Math.min(base,offset+len)-Math.max(0,offset));
+  const i=inter(dx,w,8)*inter(dy,h,5), union=40+w*h-i;
+  return {i,union,iou:i/union,dice:2*i/(40+w*h)};
+}
+const spec={
+errors:{title:"Влияние крупной ошибки на MAE и RMSE",intro:"Две модели прогнозируют электрическую нагрузку для одних и тех же шести наблюдений. Меняется только шестая абсолютная ошибка модели B.",initial:{err:15},controls:[["err","Ошибка B в наблюдении № 6",0,24,1," МВт"]],tour:[15,1,4,8,9,10,12,15,18,19,20,22,24,20,15].map(err=>({err})),presets:[["Все ошибки B равны", {err:1}],["Разный выбор моделей",{err:15}],["Одинаковая MAE",{err:19}]]},
+averaging:{title:"Усреднение F1 по классам эмоций",intro:"Одна метка на объект. Первый регулятор меняет число нейтральных примеров, сохраняя пропорции их предсказаний. Второй меняет число верно распознанных примеров страха из пяти.",initial:{rep:1,rare:1},controls:[["rep","Число нейтральных примеров",1,10,1,""],["rare","Верно распознанный страх",0,5,1," из 5"]],tour:[[1,1],[2,1],[4,1],[7,1],[10,1],[10,0],[10,1],[10,2],[10,3],[10,4],[10,5],[1,5],[1,3],[1,1]].map(([rep,rare])=>({rep,rare})),presets:[["Исходные 100 примеров",{rep:1,rare:1}],["Рост доли нейтральных",{rep:10,rare:1}],["Пропустить весь редкий класс",{rep:1,rare:0}]]},
+threshold:{title:"Порог решения и матрица ошибок",intro:"Здесь 4 из 12 операций мошеннические. Модель передаёт на проверку операции с оценкой не ниже порога. Метки и оценки остаются теми же при любом положении регулятора."},
+curves:{title:"Построение ROC- и PR-кривых",intro:"Порог снижается от 1,00 до 0,40. Цветная линия проходит по уже полученным точкам, серая показывает оставшийся путь. Каждый шаг включает в проверку следующую операцию."},
+ranking:{title:"Порядок результатов и NDCG",intro:"Модели A и B ранжируют одни и те же 3 документа: их оценки релевантности — 3, 2 и 0. Для Precision и Recall документ с g ≥ 1 считается релевантным. В NDCG вклад документа на позиции i равен (2ᵍ − 1) / log₂(i + 1).",initial:{k:3,list:B},controls:[["k","Глубина выдачи K",1,documentGrades.length,1,""]],tour:[B,A,[3,2,0],[2,3,0],[0,3,2],[0,2,3],B].map(list=>({k:3,list})),presets:[["Порядок модели A",{list:A}],["Идеальный порядок",{list:idealOrder}],["Обратный порядок",{list:[...idealOrder].reverse()}]]},
+masks:{title:"Перекрытие бинарных масок: IoU и Dice",intro:"Эталон занимает 8 × 5 клеток. Каждый сдвиг отсчитывается от его левого верхнего угла. Положительные значения смещают прогноз вправо или вниз; размеры меняются от того же угла.",initial:{dx:2,dy:0,w:8,h:5},controls:[["dx","Сдвиг по горизонтали",-3,8,1,""],["dy","Сдвиг по вертикали",-2,3,1,""],["w","Ширина прогноза",1,10,1,""],["h","Высота прогноза",1,6,1,""]],tour:[[2,0,8,5],[0,0,8,5],[1,0,8,5],[2,0,8,5],[3,0,8,5],[4,0,8,5],[5,0,8,5],[6,0,8,5],[7,0,8,5],[8,0,8,5],[0,0,4,5],[0,0,6,5],[0,0,8,5],[0,0,10,5],[2,0,8,5]].map(([dx,dy,w,h])=>({dx,dy,w,h})),presets:[["Совпадение",{dx:0,dy:0,w:8,h:5}],["Вложенная маска",{dx:0,dy:0,w:4,h:5}],["Нет пересечения",{dx:8,dy:0,w:8,h:5}]]}
+};
+for(const id of ["threshold","curves"])Object.assign(spec[id],{initial:{t:80},controls:[["t","Порог классификации",40,100,5,""]],tour:[80,100,...scores].map(t=>({t})),presets:[["Начало · 1,00",{t:100}],["Четыре проверки · 0,80",{t:80}],["Все нарушения найдены · 0,60",{t:60}]]});
+
+// Числовые подписи всегда привязаны к одним и тем же координатам.
+const ink="#151515", teal="#326474", rust="#986026", gray="#4D6174", pale="#e7f0f2", warm="#f6ebdc", rule="#ddd8d1", white="#FFFFFF", paper="#f6f5f2";
+const tx=(x,y,v,s=32,c=ink,weight=400,anchor="start")=>`<text x="${x}" y="${y}" font-size="${s}" font-weight="${weight}" fill="${c}" text-anchor="${anchor}">${v}</text>`;
+const mid=(x,y,v,s,c,w)=>tx(x,y,v,s,c,w,"middle");
+const end=(x,y,v,s,c,w)=>tx(x,y,v,s,c,w,"end");
+const box=(x,y,w,h,fill,stroke="none",sw=0)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`;
+const ln=(x,y,u,v,c=rule,w=2,d="")=>`<line x1="${x}" y1="${y}" x2="${u}" y2="${v}" stroke="${c}" stroke-width="${w}" stroke-dasharray="${d||"none"}"/>`;
+const dot=(x,y,r,c,outline="none",w=0)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="${outline}" stroke-width="${w}"/>`;
+const poly=(points,c,w)=>`<polyline points="${points.map(v=>v.join(",")).join(" ")}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round"/>`;
+const repeat=(n,fn)=>seq(n).map(fn).join("");
+const heading=(x,v)=>tx(x,43,v,34,ink,700);
+const outline=(title,body)=>`<svg role="img" aria-label="${title}" xmlns="http://www.w3.org/2000/svg" width="1440" height="600" viewBox="0 0 1440 600" font-family="Arial, Liberation Sans, sans-serif">${box(0,0,1440,600,white)}${body}</svg>`;
+function errFig(state){
+ const {a,b,u,v}=regression(state), Y=n=>482-14*n;
+ let r=heading(24,"Абсолютная ошибка, МВт")+ln(770,20,770,565);
+ r+=box(28,78,26,26,teal)+tx(68,103,"Модель A",31,teal,700)+box(293,78,26,26,rust)+tx(333,103,"Модель B",31,rust,700);
+ for(const val of [0,6,12,18,24])r+=ln(88,Y(val),735,Y(val))+end(73,Y(val)+10,val,28,gray);
+ r+=repeat(6,i=>{
+   const x=150+i*105;
+   return box(x-39,Y(a[i]),34,482-Y(a[i]),teal)+box(x+5,Y(b[i]),34,482-Y(b[i]),rust)+mid(x-22,Y(a[i])-10,4,27,teal,700)+mid(x+22,Y(b[i])-10,b[i],27,rust,700)+mid(x,525,i+1,29,gray);
+ })+mid(415,578,"Номер наблюдения",29,gray);
+ r+=heading(820,"Ошибка по шести наблюдениям");
+ for(const i of [0,1]){
+  const y=125+i*220;
+  r+=tx(820,y,i?"RMSE, МВт":"MAE, МВт",32,ink,700);
+  for(const [j,z,c] of [[0,u[i],teal],[1,v[i],rust]]){
+    const l=y+34+64*j;r+=tx(820,l+30,j?"B":"A",32,c,700)+box(870,l,407,33,paper)+box(870,l,z*40.7,33,c)+end(1404,l+30,f(z),34,c,700);
+  }
+ }
+ return r+ln(820,525,1405,525)+tx(820,572,"Ошибка B в наблюдении № 6:",28,gray)+end(1404,572,state.err+" МВт",32,rust,700);
+}
+function avgFig(state){
+ const m=multi(state);let r=heading(25,"Матрица ошибок")+ln(797,20,797,575);
+ r+=mid(421,100,"Прогноз",30,gray,700)+tx(24,156,"Факт",29,gray,700)+end(765,156,"F1",30,gray,700);
+ r+=repeat(3,j=>mid(255+j*161,156,names[j],29,gray,700));
+ r+=repeat(3,i=>{
+   const y=182+101*i;
+   return tx(24,y+59,names[i],30,ink,700)+repeat(3,j=>box(176+j*161,y,158,98,i===j?pale:m.M[i][j]?warm:paper)+mid(255+j*161,y+63,m.M[i][j],40,i===j?teal:m.M[i][j]?rust:gray,700))+end(773,y+60,f(m.F[i]),34,ink,700);
+ });
+ r+=tx(24,551,"Число примеров:",29,gray)+end(765,551,m.n.join("  /  ")+"     (всего "+m.N+")",30,ink,700);
+ r+=heading(840,"Итоговая оценка F1");
+ [["Macro-F1",m.macro,"Равный вес каждого класса"],["Micro-F1",m.micro,"Все объекты вместе"],["Weighted-F1",m.weighted,"Вес равен доле класса"]].forEach(([name,v,label],i)=>{
+    const y=120+i*167, c=i===0?rust:teal;
+    r+=tx(840,y,name,34,ink,700)+end(1408,y,f(v,3),37,c,700)+box(840,y+20,566,33,paper)+box(840,y+20,v*566,33,c)+tx(840,y+92,label,28,gray);
+ }); return r;
+}
+function strip(state){
+ const x=i=>64+109*i, n=classify(state.t).tp+classify(state.t).fp;
+ let r=tx(24,38,"Оценка  ≥  "+f(state.t/100),33,ink,700)+tx(470,38,"+   мошенничество",30,teal,700)+tx(820,38,"−   обычная операция",30,gray,700)+end(1414,38,"Выбрано: "+n,29,rust,700);
+ r+=repeat(12,i=>{
+   const xx=x(i), c=trueLabels[i]?teal:gray;
+   return box(xx,61,103,84,i<n?(trueLabels[i]?pale:warm):paper)+mid(xx+51,99,trueLabels[i]?"+":"−",41,c,700)+mid(xx+51,134,f(scores[i]/100),27,c,700);
+ });
+ const cut=x(n)-3;
+ return r+ln(cut,53,cut,155,rust,6)+`<path d="M ${cut-11} 50 h22 l-11 12 z" fill="${rust}"/>`;
+}
+function threshFig(state){
+ const q=classify(state.t);let r=strip(state)+ln(745,188,745,575);
+ r+=tx(25,221,"Матрица ошибок",33,ink,700)+tx(25,300,"Факт",28,gray,700)+mid(348,300,"Прогноз +",29,ink,700)+mid(582,300,"Прогноз −",29,ink,700);
+ const cells=[["TP",q.tp],["FN",q.fn],["FP",q.fp],["TN",q.tn]];
+ r+=repeat(2,i=>tx(30,395+115*i,i?"Класс −":"Класс +",31,ink,700)+repeat(2,j=>{
+   let x=233+j*235,y=325+i*115,c=i===j?teal:rust;const [k,v]=cells[2*i+j];
+   return box(x,y,231,111,i===j?pale:warm)+mid(x+115,y+70,k+"   "+v,39,c,700);
+ }));
+ r+=tx(790,221,"Качество при этом пороге",33,ink,700);
+ [["Precision",q.p],["Recall",q.r],["F1",q.f1]].forEach(([name,v],i)=>{
+  let y=297+94*i;r+=tx(790,y,name,32,ink,700)+box(968,y-27,300,30,paper)+box(968,y-27,(v??0)*300,30,teal)+end(1410,y,f(v,3),34,teal,700);
+ });
+ return r+tx(790,559,q.p==null?"Без положительных решений Precision не задана.":"TPR = "+f(q.r,3)+"               FPR = "+f(q.fpr,3),q.p==null?25:31,gray);
+}
+function curvesFig(state){
+ let q=classify(state.t), data=sweep(),r=strip(state)+ln(720,184,720,580);
+ for(const pr of [false,true]){
+   const left=pr?833:118, top=241,W=505,H=245;
+   const X=z=>left+W*z,Y=z=>top+H*(1-z);
+   const coords=o=>[X(pr?o.r:o.fpr),Y(pr?(o.p??1):o.r)];
+   const done=data.points.filter(o=>o.t>=state.t||o.t>95);
+   const current=coords(q),color=pr?rust:teal;
+   r+=tx(left-80,206,pr?"PR":"ROC",33,color,700)+end(left+W,206,pr?"Precision = "+f(q.p,3)+"  ·  Recall = "+f(q.r,3):"TPR = "+f(q.r,3)+"  ·  FPR = "+f(q.fpr,3),28,ink,700);
+   for(const z of [0,.5,1]){
+     const label=z===.5?"0,5":z;
+     r+=ln(X(z),Y(0),X(z),Y(1),rule)+ln(X(0),Y(z),X(1),Y(z),rule)+mid(X(z),Y(0)+35,label,26,gray)+end(X(0)-15,Y(z)+9,label,26,gray);
+   }
+   r+=ln(X(0),Y(0),X(1),Y(0),gray,2)+ln(X(0),Y(0),X(0),Y(1),gray,2);
+   r+=pr?ln(X(0),Y(1/3),X(1),Y(1/3),gray,3,"10 9"):ln(X(0),Y(0),X(1),Y(1),gray,3,"10 9");
+   r+=mid(X(.5),565,pr?"Recall":"FPR",29,ink,700)+`<g transform="translate(${left-77} ${Y(.5)}) rotate(-90)">${mid(0,0,pr?"Precision":"TPR",28,ink,700)}</g>`;
+   r+=poly(data.points.map(coords),"#D5DDE3",5)+poly(done.map(coords),color,6)+done.map(z=>dot(...coords(z),6,color)).join("");
+   r+=dot(...current,11,white,color,5);
+ }
+ return r;
+}
+
+function rankFig(state){
+ const {list,k}=state, col=170, x=i=>209+i*col;
+ let r=heading(23,"Релевантность документов")+end(775,43,"K = "+k,34,teal,700)+ln(812,20,812,565);
+ r+=tx(24,118,"Позиция",28,gray,700)+repeat(documentGrades.length,i=>mid(x(i)+77,118,i+1,30,gray,700));
+ r+=box(x(0)-7,149,k*col+4,282,pale);
+ for(const [j,l] of [A,list].entries()){
+   const y=170+138*j;
+   r+=tx(24,y+69,"Модель "+(j?"B":"A"),31,ink,700);
+   r+=repeat(documentGrades.length,i=>{
+    const v=l[i], c=["#E6E8E9","#BBE1DA","#39938B","#086460"][v];
+    return box(x(i),y,154,103,c)+mid(x(i)+77,y+68,v,44,v>=2?white:ink,700);
+   });
+ }
+ const cut=x(k)-5;
+ r+=ln(cut,138,cut,449,rust,5,"11 7")+tx(25,500,"При g ≥ 1 документ релевантен.",31,ink)+tx(25,551,"Среди 3 документов релевантны 2.",29,gray);
+ r+=heading(850,"Метрики при K = "+k);
+ r+=end(1228,118,"Модель A",27,teal,700)+end(1408,118,"Модель B",27,rust,700);
+ const va=rank(A,k),vb=rank(list,k);
+ for(const [i,[name,id]] of [["Precision","p"],["Recall","r"],["NDCG","ndcg"]].entries()){
+   const y=201+109*i;
+   r+=ln(846,y-57,1408,y-57)+tx(850,y,name+"@"+k,32,ink,700)+end(1228,y,f(va[id],3),36,teal,700)+end(1408,y,f(vb[id],3),36,rust,700);
+ }
+ r+=ln(846,471,1408,471)+tx(850,525,"Идеальный порядок:",29,gray)+end(1408,525,idealOrder.join("   "),32,ink,700);
+ return r;
+}
+function maskFig(state){
+ const {w,h,dx,dy}=state,{i,union,iou,dice}=geo(state);
+ const unit=37,ox=154,oy=199;
+ let r=heading(25,"Эталон и прогноз")+ln(856,18,856,574);
+ r+=box(28,78,25,25,pale,teal,3)+tx(66,100,"Эталон",29,teal,700)+box(232,78,25,25,warm,rust,3)+tx(270,100,"Прогноз",29,rust,700)+box(456,78,25,25,ink)+tx(494,100,"Пересечение",29,ink,700);
+ // Сетка охватывает все положения обеих масок и не меняет масштаба.
+ for(let v=-2;v<9;v++)for(let u=-3;u<18;u++){
+   const a=u>=0&&u<8&&v>=0&&v<5,b=u>=dx&&u<dx+w&&v>=dy&&v<dy+h;
+   r+=box(ox+u*unit,oy+v*unit,unit,unit,a&&b?ink:a?"#A8D8CF":b?"#F2C2AE":white,"#D8E0E2",1.3);
+ }
+ r+=box(ox,oy,8*unit,5*unit,"none",teal,5)+box(ox+unit*dx,oy+unit*dy,w*unit,h*unit,"none",rust,4);
+ r+=tx(40,569,"Эталон: 8 × 5",30,teal,700)+end(816,569,"Прогноз: "+w+" × "+h,30,rust,700);
+ r+=heading(895,"Площади в клетках");
+ [["Эталон",40],["Прогноз",w*h],["Пересечение",i],["Объединение",union]].forEach(([name,v],j)=>{
+   const y=110+59*j;r+=tx(895,y,name,31,gray)+end(1405,y,v,34,ink,700);
+ });
+ r+=ln(895,321,1405,321);
+ [["IoU",iou],["Dice",dice]].forEach(([name,v],j)=>{
+    const y=400+107*j;
+    r+=tx(895,y,name,34,ink,700)+box(1005,y-30,254,32,paper)+box(1005,y-30,v*254,32,teal)+end(1405,y,f(v,3),34,teal,700);
+ });
+ return r;
+}
+const draw={errors:errFig,averaging:avgFig,threshold:threshFig,curves:curvesFig,ranking:rankFig,masks:maskFig};
+function render(key,state){return outline(spec[key].title,draw[key](state))}
+function caption(key,state){
+ if(key==="errors"){
+   const {u,v}=regression(state),winner=i=>Math.abs(u[i]-v[i])<1e-8?"равенство":v[i]<u[i]?"модель B":"модель A";
+   return "Предпочтение по MAE: "+winner(0)+". По RMSE: "+winner(1)+". У модели A все шесть ошибок равны 4 МВт.";
+ }
+ if(key==="averaging"){
+   const m=multi(state);return "Вес класса «страх» в Macro-F1 всегда равен одной трети. В Weighted-F1 он сейчас составляет "+f(500/m.N,2)+" %. Micro-F1 здесь совпадает с Accuracy.";
+ }
+ if(key==="threshold"||key==="curves"){
+   const q=classify(state.t);
+   if(key==="curves"&&state.t===40){const m=sweep();return "Все 12 операций выбраны. ROC-AUC = "+f(m.auc,4)+". AP = "+f(m.ap,4)+", площадь под PR-кривой по трапециям = "+f(m.prAuc,4)+". В первом случае прирост Recall умножают на Precision в конце шага, во втором берут среднее двух соседних значений Precision."}
+   return "TP = "+q.tp+", FP = "+q.fp+", FN = "+q.fn+", TN = "+q.tn+". "+(q.p==null?"Пока нет положительных решений, Precision не определена. На PR-графике координаты (0; 1) служат начальной точкой.":key==="curves"?"Пунктир: диагональ случайного ранжирования для ROC и доля положительного класса (4/12) для PR. Соседние точки PR соединены отрезками для наглядности; AP считается по приростам Recall.":"Precision = "+f(q.p,3)+", Recall = "+f(q.r,3)+", F1 = "+f(q.f1,3)+". Переобучения при изменении порога нет.");
+ }
+ if(key==="ranking"){
+   const a=rank(A,state.k),b=rank(state.list,state.k);return (Math.abs(a.ndcg-b.ndcg)<1e-8?"У моделей одинаковый NDCG.":"Выше NDCG у модели "+(a.ndcg>b.ndcg?"A":"B")+".")+" Для обеих моделей IDCG считается по первым K позициям общей идеальной выдачи: "+idealOrder.join(", ")+". ";
+ }
+ const m=geo(state);return "IoU = "+m.i+" / "+m.union+" = "+f(m.iou,3)+". Dice = "+(2*m.i)+" / "+(40+state.w*state.h)+" = "+f(m.dice,3)+". Для этой пары масок Dice = 2 × IoU / (1 + IoU).";
+}
+if(typeof module!=="undefined"&&module.exports)module.exports={render,spec,caption,sweep,classify,rank,geo,multi,regression,A,B};
+
+
+
+const id=document.body.dataset.demo, config=spec[id], pick=e=>document.getElementById(e);
+let state={...config.initial}, timer=null, selected=-1, step=0;
+const startThreshold=new URLSearchParams(location.search).get("t");
+if((id==="threshold"||id==="curves")&&startThreshold&&[100,...scores].includes(+startThreshold))state.t=+startThreshold;
+const crop={
+ errors:[[0,0,766,600],[778,0,662,600]],
+ averaging:[[0,0,792,600],[805,0,635,600]],
+ threshold:[[0,175,738,415],[753,175,687,415]],
+ curves:[[0,170,714,425],[725,170,715,425]],
+ ranking:[[0,0,807,600],[820,0,620,600]],
+ masks:[[0,0,851,600],[866,0,574,600]]
+};
+function drawNow(){
+ const s=render(id,state);
+ const svg=(view,size)=>s.replace('role="img"','class="'+size+'" role="img"').replace('width="1440" height="600" viewBox="0 0 1440 600"','width="'+view[2]+'" height="'+view[3]+'" viewBox="'+view.join(' ')+'"');
+ const mobileStrip=(id==="threshold"||id==="curves")?'<div class="strip"><span>+ Мошенничество &nbsp; − Обычная операция</span><strong>Выбрано: '+scores.filter(z=>z>=state.t).length+' из 12</strong>'+scores.map((v,i)=>'<div class="'+(v>=state.t?'chosen':'')+'">'+(trueLabels[i]?'+':'−')+'<br>'+f(v/100)+'</div>').join("")+'</div>':"";
+ pick("figure").innerHTML=mobileStrip+svg([0,0,1440,600],"desktop")+crop[id].map(v=>svg(v,"phone")).join("");
+ pick("caption").textContent=caption(id,state);
+ for(const [k,name,low,high,stride,unit] of config.controls){
+    const val=state[k], range=pick(k), readout=(k==="t"?f(val/100):k==="rep"?80*val:val)+unit;
+    range.value=val;range.setAttribute("aria-valuetext",readout);
+    pick(k+"val").textContent=readout;pick(k+"minus").disabled=val<=low;pick(k+"plus").disabled=val>=high;
+ }
+ if(id==="ranking")state.list.forEach((v,i)=>{
+   const b=pick("doc"+i);b.setAttribute("aria-pressed",String(i===selected));b.setAttribute("aria-label","Позиция "+(i+1)+", релевантность "+v);b.textContent=(i+1)+": "+v;
+ });
+ if(id==="threshold"||id==="curves")pick("pair").href=(id==="threshold"?"curves":"threshold")+".html?t="+state.t;
+}
+function stop(){if(timer!==null)clearInterval(timer);timer=null;pick("play").textContent="Автопоказ";pick("play").setAttribute("aria-pressed","false")}
+function setState(delta){stop();state={...state,...delta};selected=-1;step=0;drawNow()}
+for(const [k,name,lo,hi,stride] of config.controls){
+ const wrap=document.createElement("div");wrap.innerHTML=`<label for="${k}">${name}<output id="${k}val" for="${k}"></output></label><div class="range"><button type="button" id="${k}minus" aria-label="Уменьшить: ${name}">−</button><input id="${k}" type="range" min="${lo}" max="${hi}" step="${stride}"><button type="button" id="${k}plus" aria-label="Увеличить: ${name}">+</button></div>`;
+ pick("controls").append(wrap);
+ pick(k).oninput=e=>setState({[k]:+e.target.value});
+ pick(k+"minus").onclick=()=>setState({[k]:Math.max(lo,state[k]-stride)});
+ pick(k+"plus").onclick=()=>setState({[k]:Math.min(hi,state[k]+stride)});
+}
+if(id==="ranking"){
+ pick("extra").innerHTML='<label>Модель B: выберите 2 позиции для обмена</label><div id="choices"></div>';
+ seq(documentGrades.length).forEach(i=>{
+    const button=document.createElement("button");button.id="doc"+i;
+    button.onclick=()=>{
+      stop();step=0;
+      if(selected===-1)selected=i;
+      else {const v=[...state.list];[v[selected],v[i]]=[v[i],v[selected]];state.list=v;selected=-1}
+      drawNow();
+    };pick("choices").append(button);
+ });
+}
+for(const [title,values] of config.presets){
+ const button=document.createElement("button");button.textContent=title;button.onclick=()=>setState(values);pick("presets").append(button);
+}
+if(id==="threshold"||id==="curves"){
+ const a=document.createElement("a");a.id="pair";a.textContent=(id==="threshold"?"ROC и PR":"Матрица ошибок")+" с тем же порогом →";pick("presets").append(a);
+}
+pick("reset").onclick=()=>setState(config.initial);
+pick("play").onclick=()=>{
+ if(timer!==null){stop();return}
+ selected=-1;
+ const advance=()=>{
+  step=(step+1)%config.tour.length;state={...config.tour[step]};drawNow();
+  if(step===config.tour.length-1){step=0;stop()}
+ };
+ pick("play").textContent="Пауза";pick("play").setAttribute("aria-pressed","true");
+ timer=setInterval(advance,id==="ranking"?2800:1800);advance();
+};
+drawNow();
+
+</script></body></html>

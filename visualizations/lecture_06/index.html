@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Демонстрации · Метрики качества моделей</title>
+<style>*{box-sizing:border-box}
+:root{color-scheme:light;--ink:#151515;--teal:#326474;--warm:#986026;--rule:#CFDAD9;--gray:#435b6d;--paper:#f6f5f2}
+body{margin:0;background:var(--paper);font:17px/1.45 Arial,"Liberation Sans",sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
+main{width:min(96%,1440px);margin:auto;padding:16px 0 42px}
+a{color:var(--teal);text-decoration-thickness:1px;text-underline-offset:.2em}
+nav,header,.row,.toolbar,.shelf,.range,.headline{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+nav{justify-content:space-between;border-bottom:1px solid var(--rule);padding:0 0 11px;font-size:16px;font-weight:bold}
+nav a,.toolbar a{text-decoration:none}
+nav a:hover,.toolbar a:hover{text-decoration:underline}
+section a{font-weight:bold}
+h1,h2,p{margin:0}
+h1{font-size:clamp(25px,2.4vw,36px);line-height:1.13;letter-spacing:-.02em}
+h2{font-size:21px;line-height:1.2}
+header{margin:15px 0}
+header p{max-width:92ch;color:var(--gray);font-size:17px}
+.headline{width:100%;justify-content:space-between}
+button,select{font:inherit;color:var(--ink);background:white;border:1px solid #ADBFBD;border-radius:4px;cursor:pointer;min-height:39px;padding:6px 12px;line-height:1.18}
+button:hover,select:hover,button[aria-pressed=true]{border-color:var(--teal);color:var(--teal);background:#e7f0f2}
+button.primary{color:white;background:var(--teal);border-color:var(--teal);font-weight:bold}
+button.primary:hover{background:#264e5a}
+button:disabled{opacity:.42;cursor:default}
+button:focus-visible,input:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid var(--warm);outline-offset:3px}
+#panel,#figure{background:white}
+#panel{border-bottom:1px solid var(--rule);padding:14px 20px}
+#controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(370px,100%),1fr));gap:14px 24px;flex:1}
+.range{flex-wrap:nowrap;gap:8px}
+.range button{padding:0;min-height:34px;width:36px;font-size:23px}
+label{font-weight:bold;display:flex;gap:8px;align-items:baseline;justify-content:space-between;margin-bottom:5px}
+output{color:var(--teal);font-weight:bold;white-space:nowrap}
+input[type=range]{accent-color:var(--teal);flex:1;min-width:55px;cursor:pointer;margin:0;height:32px}
+#figure{position:relative;padding:5px 8px;overflow:hidden}
+#figure svg{width:100%;height:auto;max-height:58vh;display:block;margin:auto}
+#figure .phone{display:none}
+#caption{font-size:18px;color:var(--ink);background:white;padding:11px 20px 15px;border-top:1px solid var(--rule);min-height:3.85em}
+#extra:empty{display:none}
+#extra{flex:1;min-width:min(100%,360px)}
+#choices{display:flex;justify-content:flex-start;gap:5px}
+#choices button{flex:1}
+.toolbar{margin-top:13px;font-size:16px;gap:8px}
+.toolbar strong{margin-right:5px}
+.toolbar a{margin-left:auto}
+.index h1{font-size:clamp(35px,5vw,62px);padding:36px 0 8px;line-height:1.08;max-width:900px}
+.index p{max-width:74ch;color:var(--gray);font-size:19px;margin:12px 0 26px}
+.index ol{list-style:none;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 42px}
+.index li{border-top:1px solid var(--rule)}
+.index li a{display:flex;gap:16px;align-items:flex-start;color:var(--ink);padding:22px 4px;text-decoration:none}
+.index li a:hover{color:var(--teal)}
+.index b{color:var(--teal);font-size:20px;line-height:1.22}
+.index small{display:block;color:var(--gray);padding-top:7px;font-size:16px}
+.index footer{padding:16px 0;border-top:1px solid var(--rule);color:var(--gray)}
+@media(max-width:850px){
+ main{width:95%;padding-top:10px}
+ #panel{padding:12px}
+ .index ol{display:block}
+ .row{display:block}
+ #extra{margin-top:12px}
+ #figure{padding:6px}
+ .toolbar a{margin-left:0}
+ #caption{padding:10px 12px}
+}
+@media(max-width:730px){
+ nav{font-size:14px;gap:7px}
+ nav .course{display:none}
+ header p,.toolbar,#caption,body{font-size:16px}
+ .shelf{gap:7px}
+ h1{font-size:25px}
+ .headline{gap:9px}
+ label{font-size:15px}
+ #figure .desktop{display:none}
+ #figure .phone{display:block;max-height:none}
+ #figure .phone+.phone{border-top:1px solid var(--rule);margin-top:7px;padding-top:7px}
+ #controls{grid-template-columns:1fr}
+ #choices button{padding:4px}
+}
+@media(min-width:851px) and (max-height:850px){
+ main{padding-top:8px}
+ nav{padding-bottom:6px}
+ header{margin:9px 0;gap:4px}
+ header p{font-size:15px;max-width:110ch}
+ h1{font-size:27px}
+ #panel{padding:7px 16px}
+ #figure svg{max-height:53vh}
+ #caption{font-size:16px;padding:8px 16px}
+ .toolbar{font-size:15px;margin-top:8px}
+}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+.strip{display:none}
+@media(min-width:1120px){[data-demo="masks"] #controls{grid-template-columns:repeat(4,1fr)}}
+@media(min-width:731px) and (max-width:1119px){[data-demo="masks"] #controls{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:730px){
+ .strip{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;font-size:13px;color:var(--gray);text-align:left;margin-bottom:12px}
+ .strip span,.strip strong{grid-column:1/-1}
+ .strip div{background:var(--paper);text-align:center;line-height:1.2;padding:3px 0}
+ .strip .chosen{background:#e7f0f2;color:var(--teal);font-weight:bold;box-shadow:inset 0 -3px var(--teal)}
+}
+
+</style></head>
+<body data-demo="index"><main class="index"><nav>Методы машинного обучения · Лекция 06</nav><h1>Метрики качества моделей</h1><p>Шесть интерактивных примеров на учебных данных. Расчёты выполняются прямо в браузере без подключения к сети.</p><ol><li><a href="errors.html"><b>01</b><span><h2>Влияние крупной ошибки на MAE и RMSE</h2><small>Сравните прогнозы нагрузки при изменении ошибки в одном наблюдении.</small></span></a></li><li><a href="averaging.html"><b>02</b><span><h2>Усреднение F1 по классам эмоций</h2><small>Измените соотношение классов и число пропущенных примеров редкой эмоции.</small></span></a></li><li><a href="threshold.html"><b>03</b><span><h2>Порог решения и матрица ошибок</h2><small>Передвиньте границу отбора операций и проследите за Precision, Recall и F1.</small></span></a></li><li><a href="curves.html"><b>04</b><span><h2>Построение ROC- и PR-кривых</h2><small>Постройте две кривые по тем же двенадцати операциям, меняя общий порог.</small></span></a></li><li><a href="ranking.html"><b>05</b><span><h2>Порядок результатов и NDCG</h2><small>Переставьте документы в выдаче и сравните три метрики при одной глубине K.</small></span></a></li><li><a href="masks.html"><b>06</b><span><h2>Перекрытие бинарных масок: IoU и Dice</h2><small>Сместите или растяните предсказанную область относительно эталона.</small></span></a></li></ol><footer><a href="roc.gif">Анимация построения ROC-кривой (GIF)</a><br>Для пошагового разбора используйте кнопки «−» и «+» или стрелки клавиатуры на ползунке. «Сброс» возвращает настройки из презентации.</footer></main>
+</body></html>
